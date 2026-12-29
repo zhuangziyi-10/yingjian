@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="key" content="@TOKEN@"><title>导演台 · 代码视频编辑器</title><link href="/style.css" rel="stylesheet"></head>
+<body>
+<header>
+ <div class="brand"><svg viewBox="0 0 36 36" width="33" height="33" fill="none" aria-hidden="true"><path fill="#82efce" d="M3 11 31 4l2 7-28 7zm2 9h28v11H5z"/><path stroke="#132422" stroke-width="3" d="m9 8 6 8m6-10 6 8"/><path fill="#132422" d="M16 21v9l8-4.5z"/></svg>导演台<small>0.1</small></div>
+ <span class="sep"></span><select id="projects" aria-label="切换工程"></select><button id="import" data-i="plus">导入工程</button>
+ <span class="spacer"></span><span id="saveState"></span>
+ <button class="icon" id="undo" data-i="undo" title="撤销 Ctrl+Z"></button><button id="redo" class="icon" data-i="redo" title="重做 Ctrl+Y"></button>
+ <span class="sep"></span><button id="save" data-i="save">保存</button><button class="primary" id="export" data-i="export">导出视频</button>
+</header>
+<main>
+ <aside class="left">
+  <div class="phead"><b>分镜</b><small id="count"></small><span class="spacer"></span><button class="icon" id="locate" data-i="target" title="定位当前镜头"></button></div>
+  <div id="shotList" class="scroll"></div>
+ </aside>
+ <section class="monitor">
+  <div class="phead"><b id="shotTitle">预览</b><span class="spacer"></span>
+  <div class="seg" id="modes"><button data-mode="source">原片</button><button data-mode="edit" class="on">修改后</button><button data-mode="compare">对比</button></div></div>
+  <div class="mat" id="mat"><div class="picture" id="pic">
+   <video id="vid" playsinline preload="auto"></video><img id="base" alt="代码原帧" hidden><img id="frame" alt="修改后" hidden>
+   <div id="wipe" hidden><i>‹ ›</i></div><input id="split" aria-label="原片和修改画面的分界线" type="range" min="0" max="100" value="50" hidden>
+  </div><div id="status"></div></div>
+  <div class="transport">
+    <span class="clock"><strong id="now"></strong> <span>/ 02:14:00</span></span>
+    <div class="playrow"><button id="back" class="icon" data-i="back" title="上一帧 ←"></button><button id="play" class="icon" data-i="play" title="播放原片 / 暂停 空格"></button><button class="icon" id="forth" data-i="forth" title="下一帧 →"></button></div>
+    <div class="playrow end"><button id="mute" class="icon" data-i="sound" title="静音或开启声音"></button><button id="fullscreen" class="icon" data-i="full" title="全屏"></button></div>
+  </div>
+  <div class="under"><small id="frameInfo"></small><button id="render" data-i="render">渲染当前帧</button></div>
+ </section>
+ <aside class="right">
+   <div id="tabs"><button class="on" data-tab="props">画面参数</button><button data-tab="texture">换贴图</button><button data-tab="history">修改记录</button></div>
+   <div class="scroll ins" id="ins">
+    <div id="rangeBox"><div class="line"><b>作用范围</b><span class="spacer"></span><select id="scope" aria-label="作用范围"><option value="shot">整个镜头</option><option value="frame">仅当前帧</option><option value="part">自选区间</option></select></div>
+    <div id="range" hidden><div class="line"><button id="inPt">设为起点</button><button id="outPt">设为终点</button></div>
+    <label>过渡帧数 <input type="number" id="fade" min="0" max="240" value="4"></label></div>
+    <div class="line"><small id="interval"></small><span class="spacer"></span><button id="clear" class="subtle">重置</button></div></div>
+    <section id="props"></section><section id="texture" hidden></section><section id="history" hidden></section>
+   </div>
+   <div id="applyBox"><button id="apply" class="primary" data-i="check">应用到镜头</button></div>
+ </aside>
+ <section class="timeline">
+  <div class="tbar"><b>时间轴</b><small class="fps">24 fps</small><span class="sep"></span><button id="focus" data-i="target">放大当前镜头</button><span class="spacer"></span><small id="timelineHint">拖动定位 · ← → 逐帧</small></div>
+  <div class="track"><div class="tracknames"><div></div><div data-i="film">画面</div><div data-i="wave">声音</div></div>
+   <div id="lanes" tabindex="0" role="slider" aria-label="时间轴" aria-valuemin="0" aria-valuemax="3215">
+    <div id="ticks"></div><div id="film"></div><canvas id="wave"></canvas><div id="marks"></div><div id="needle"></div>
+   </div></div>
+ </section>
+</main>
+<dialog id="importBox"><form method="dialog"><button class="close" aria-label="关闭">×</button></form>
+<h2>导入工程</h2><p>当前适配《容》原版 Python / OpenGL 工程。只读取核对过的工程资源，原文件会保留。</p>
+<label>工程名称<input id="title" type="text" maxlength="42" placeholder="容 · 新版本"></label>
+<label>代码与素材 ZIP<input id="archive" type="file" accept=".zip"></label>
+<label>原片 MP4（可选）<input id="movie" type="file" accept="video/mp4"></label>
+<p>只导入 ZIP 也能逐帧定位和渲染。要流畅地播放时间轴，请附带同版的 134 秒原片。</p><button class="primary" id="load">导入副本</button></dialog>
+<dialog id="expBox"><form method="dialog"><button class="close" aria-label="关闭">×</button></form>
+<h2>导出视频</h2><p>1920 × 804　·　24 fps　·　H.264 / AAC</p><div id="expOptions">
+<label>导出范围<select id="exportScope"><option value="selection">当前选区</option><option value="shot">当前镜头</option><option value="all">整部影片</option></select></label>
+<p id="exportNote"></p><button class="primary" id="startExport">开始导出</button></div>
+<div id="progress" hidden><progress max="1" value="0"></progress><p id="jobNote"></p><button id="cancel">取消导出</button></div>
+<div id="results"></div></dialog>
+<dialog id="watch"><form method="dialog"><button class="close" aria-label="关闭">×</button></form><h2>导出回看</h2><video controls playsinline id="resultVid"></video></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="/app.js"></script><script src="/actions.js"></script></body></html>
+
