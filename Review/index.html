@@ -1,0 +1,111 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>映检 · 视频外发检查</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f6;color:#172c34;font:14px/1.6 "Microsoft YaHei",sans-serif}header{background:white;border-bottom:1px solid #dae4e4}nav,main{width:min(1240px,94%);margin:auto}nav,.row,.spread{display:flex;align-items:center;gap:10px}.spread,nav{justify-content:space-between}nav{height:70px}strong{font-size:20px}nav .row span{border-left:1px solid #ced8da;padding-left:14px;margin-left:5px}.safe{color:#086858;background:#def6ed;border-radius:24px;padding:5px 14px;font-size:13px}
+main{margin:26px auto;display:grid;grid-template-columns: minmax(0,1.7fr) minmax(345px,1fr);gap:20px;align-items:start}section{border:1px solid #dee6e7;border-radius:16px;background:white;padding:21px;min-width:0;box-shadow:0 4px 12px #17313304}h2{font-size:17px;margin:0}p,small,#state{color:#586f78;font-size:13px}p{margin:8px 0}button,select,textarea{font:inherit;color:inherit;border:1px solid #cbd9dc;border-radius:8px;background:white;padding:8px 13px}button,select,input{cursor:pointer}button:hover:enabled{background:#edf8f6;border-color:#078675}button:disabled{opacity:.5;cursor:default}.primary,.primary:hover:enabled{background:#067466;color:white;border-color:transparent;font-weight:bold}.primary:hover:enabled{background:#055d52}button:focus-visible,select:focus-visible,textarea:focus{outline:2px solid #049d88}
+#screen{position:relative;background:#11232b;border-radius:11px;overflow:hidden;margin:16px 0;aspect-ratio:16/9;display:grid;place-items:center;color:white}video{position:absolute;width:100%;height:100%;object-fit:contain}#empty{text-align:center;padding:10px}#empty p{color:#b7cdd2;margin:6px 0 20px}#empty h2{font-size:20px}#empty button{background:#a4efd6;color:#153633;border:none;font-weight:bold;padding:10px 22px}#empty svg{display:block;margin:0 auto 15px}#name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}#sample{color:#076f62;border:none;padding:4px}#state{margin-top:10px;overflow-wrap:anywhere}progress{width:100%;height:7px;border:0;display:block;margin-top:14px;accent-color:#00846d}progress::-webkit-progress-bar{background:#e7eeee;border-radius:8px}progress::-webkit-progress-value{background:#00846d;border-radius:8px}
+#rules{display:grid;gap:14px}textarea{width:100%;resize:vertical;display:block;margin-top:7px}input{accent-color:#087364;width:16px;height:16px;vertical-align:middle}#run{padding:11px}#rules p{margin:0}#results{grid-column:1/-1}#list{margin-top:14px;border-top:1px solid #e0e8ea;max-height:420px;overflow:auto}.hit{display:flex;align-items:center;gap:8px;padding:9px 4px;border-bottom:1px solid #e7eded}.hit.active{background:#effaf7}.jump{border:0;text-align:left;flex:1;min-width:0;background:transparent;overflow-wrap:anywhere}.jump b{color:#076b60;display:inline-block;min-width:190px;font-family:monospace}.jump span{margin-left:14px;color:#546a77}.hit button[aria-pressed=true]{background:#116657;color:white}.hit button:nth-child(2)[aria-pressed=true]{background:#984618}#list p{text-align:center;padding:16px}.wrap{flex-wrap:wrap}#clear{padding:4px 8px}#rules label{font-weight:600}#rules .row label{font-weight:400}
+@media(max-width:880px){main{grid-template-columns:100%}section{padding:15px}.hit{flex-wrap:wrap}.jump{flex-basis:100%}.safe{font-size:11px;padding:5px}nav .row span{display:none}#screen:has(#empty:not([hidden])){min-height:260px}}
+[hidden]{display:none!important}
+.skip{position:absolute;left:8px;top:-100px;background:white;color:#075a50;padding:6px}
+.skip:focus{top:6px;z-index:5}h1{font-size:14px;font-weight:400;border-left:1px solid #ced8da;padding-left:14px;margin:0 0 0 5px}
+button,input,select,label{touch-action:manipulation}input:focus-visible,video:focus-visible{outline:2px solid #049d88;outline-offset:2px}
+#screen{margin:12px 0}#screen.drag{outline:3px dashed #049d88;outline-offset:3px}
+#screen.drag:after{position:absolute;inset:0;content:"松开鼠标导入视频";display:grid;place-items:center;pointer-events:none;font-size:18px;background:#053429df}
+#boxes{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#boxes i{position:absolute;border:3px solid #ffb53b;background:#ffc04220;border-radius:5px;box-shadow:0 0 0 1px #583d1d80}
+#review{border:1px solid #d5e6e2;border-radius:10px;background:#f2faf8;padding:10px 12px;margin:10px 0 14px;min-width:0}
+#review button,#pages button{padding:6px 11px}#review .row{gap:6px}
+#review button[aria-pressed=true]{background:#116657;color:white}#review #action[aria-pressed=true]{background:#984618}
+#target{color:#075a50;overflow-wrap:anywhere;min-width:0}#range{display:flex;align-items:center;gap:10px;margin-top:8px}
+#cursor{margin:0;flex:1;min-width:0;height:22px}#sampleTime,#state,#position,.jump b{font-variant-numeric:tabular-nums}
+#notice{background:#fff3df;color:#784310;margin:10px 0;padding:8px;border-radius:6px}
+#pages{justify-content:center;margin:8px 0}#quick{gap:6px}#quick button{padding:5px 10px}
+#quick button[aria-pressed=true]{color:#086858;background:#def6ed;border-color:#9bd0c1}
+#rules .row label{cursor:pointer;padding:4px 0}
+#results .row{flex-wrap:wrap}#results #save{padding-inline:9px}
+#state:empty{display:none}.hit button{flex-shrink:0}.hit .jump{flex-shrink:1}
+@media(max-width:880px){h1{display:none}#rules{gap:10px}#review{padding:8px}#list{max-height:55vh}}
+@media(max-width:430px){#review button{padding:6px 8px}#results .row{gap:6px}#results select{padding-inline:6px}}
+#detail{padding:14px;border:0;border-radius:14px;width:94vw;max-width:1660px;max-height:95dvh;color:#172c34;overscroll-behavior:contain}
+#detail::backdrop{background:#0b1822b8}
+#viewer{background:#10232c;margin:12px 0 0;max-height:72dvh;overflow:auto;overscroll-behavior:contain;border-radius:8px}
+#still{display:block;margin:auto;max-width:100%;max-height:72dvh;cursor:zoom-in}
+#viewer.zoom #still{max-width:none;max-height:none;cursor:zoom-out}
+#detail button{padding:6px 10px}
+#inspect{color:#086858}
+@media(max-width:540px){#range{display:grid;grid-template-columns:auto 1fr auto}#cursor{grid-area:2/1/3/-1;width:100%}#sampleCount{text-align:center}#detail .row{gap:4px}}
+#redact{color:#172c34;border:none;border-radius:16px;padding:22px;width:min(1080px,96vw);max-width:96vw;max-height:94dvh;overscroll-behavior:contain}
+#redact::backdrop{background:#0b1822bd}
+.redBody{display:grid;grid-template-columns:minmax(0,1fr) 266px;gap:20px;margin-top:16px}
+#redCanvas{display:block;width:100%;height:auto;max-height:55vh;object-fit:contain;border-radius:10px;background:#10232c;margin-bottom:12px}
+.redPlayer,.redOptions{min-width:0}
+.redOptions{display:grid;align-content:start;gap:10px}
+#redSeek{flex:1;min-width:0;margin:0;height:26px}
+#redTime{font-variant-numeric:tabular-nums}
+#redList{overflow:auto;max-height:170px;border-block:1px solid #e1eae8}
+#redList button{display:block;width:100%;text-align:left;border:none;border-radius:0;padding:9px 6px;overflow-wrap:anywhere}
+#redList button[aria-pressed=true]{background:#def6ed;color:#086858}
+#redList small{display:block;font-variant-numeric:tabular-nums}
+#redWarning{background:#fff4dd;color:#71400a;border-radius:8px;padding:10px 12px;margin:12px 0}
+#redState{flex:1;min-width:140px;overflow-wrap:anywhere}
+#redact>small{display:block;margin-top:10px}
+#redInfo{margin:0}
+#redSave{padding:10px 18px}
+@media(max-width:780px){.redBody{grid-template-columns:100%;gap:10px}#redact{padding:14px}#redList{max-height:110px}#redTime{font-size:12px}}
+</style>
+<a class="skip" href="#main">跳到检查区</a><header><nav><div class="row"><svg aria-hidden="true" width="34" height="34" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#087465"/><path stroke="white" stroke-width="2.5" fill="none" d="M8 14V8H14M22 8H28V14M28 22V28H22M14 28H8V22M11 18L16 23L25 13"/></svg><strong>映检</strong><h1>视频外发检查助手</h1></div><div class="safe">●　仅在本机处理</div></nav></header>
+<main id="main"><section><div class="spread"><h2>视频预览</h2><button id="sample">试用职场样片</button></div>
+<div id="screen"><video aria-label="视频预览" hidden id="player" controls playsinline></video><div id="empty"><svg aria-hidden="true" width="56" height="48" viewBox="0 0 56 48" fill="none" stroke="#90e7ce" stroke-width="2"><rect x="3" y="4" width="50" height="40" rx="8"/><path d="M23 15L37 24L23 33Z" fill="#90e7ce"/></svg><h2>拖入要检查的视频</h2><p>支持浏览器可播放的 MP4，推荐 H.264</p><button id="pick">＋ 选择视频</button></div><div id="boxes" aria-hidden="true"></div></div>
+<div id="review" hidden>
+  <div class="spread wrap">
+    <div class="row"><button id="prev" title="上一处（[）">上一处</button><b id="position"></b><button id="next" title="下一处（]）">下一处</button></div>
+    <b id="target" aria-live="polite"></b>
+    <div class="row" id="actions"><button id="action">需处理</button><button id="ignore">已忽略</button></div>
+  </div>
+  <div id="range"><button id="locate" title="返回命中画面"><span id="sampleTime"></span> ↩</button><input type="range" min="0" step="1" id="cursor" aria-label="查看本段各次命中画面"><small id="sampleCount"></small><button id="inspect" aria-haspopup="dialog">放大查看</button></div>
+</div>
+<dialog id="detail" aria-labelledby="detailHeading">
+  <div class="spread wrap">
+    <h2 id="detailHeading">命中画面</h2>
+    <div class="row wrap">
+      <button id="zoom">放大细节</button>
+      <button id="outlines">隐藏标框</button>
+      <button id="closeDetail" class="primary" autofocus>关闭</button>
+    </div>
+  </div>
+  <div id="viewer" tabindex="0" aria-label="可滚动查看画面"><canvas id="still" aria-label="所选采样点画面"></canvas></div>
+</dialog>
+<p role="alert" hidden id="notice"></p>
+<input type="file" id="file" accept="video/mp4,.mp4" hidden><div class="row"><b id="name">尚未导入</b><button id="change" hidden>更换视频</button><button id="clear" hidden>清空</button></div>
+<progress id="bar" aria-label="抽帧扫描进度" value="0" max="1"></progress><div id="state" role="status">导入后，设置检查内容并开始扫描。</div></section>
+<section id="rules"><div class="spread"><h2>检查设置</h2><select id="mode" aria-label="检查场景"><option>职场外发</option><option>教学送审</option><option>自定义</option></select></div>
+<label>查找关键词<textarea id="terms" name="keywords" autocomplete="off" spellcheck="false" rows="3" placeholder="客户名、公司名、项目代号、内部专用"></textarea></label>
+<p>填写实际文字，用逗号或换行分隔。扫描后可增删关键词，立即更新结果。</p>
+<div class="row wrap"><label><input id="mail" type="checkbox" checked> 邮箱</label><label><input id="phone" type="checkbox" checked> 大陆手机号</label></div>
+<div class="spread"><label for="step">抽帧间隔</label><select id="step"><option value="2">2 秒 · 快速</option><option selected value="1">1 秒 · 常规</option><option value="0.5">0.5 秒 · 细查</option><option value="0.25">0.25 秒 · 密集</option></select></div>
+<button class="primary" disabled id="run">开始扫描</button>
+<p>仅检查抽样画面中的文字。短暂闪现、小字可能漏检。请另行核对语音、人脸和图形标志。</p></section>
+<section id="results"><div class="spread wrap"><h2 id="count">复核清单</h2><div class="row"><select aria-label="按复核状态筛选" id="filter"><option>全部</option><option>待复核</option><option>需处理</option><option>已忽略</option></select><button disabled id="save">导出全部 CSV</button><button disabled class="primary" id="redOpen" aria-haspopup="dialog">打码导出</button></div></div><div id="list"><p>扫描命中后，点击时间即可查看文字所在位置。</p></div>
+<div class="row" id="pages" hidden><button id="back">上一页</button><span id="page"></span><button id="more">下一页</button></div>
+<small>连续命中会合并。用 [ 和 ] 切换结果，拖动预览下方滑杆逐个查看采样画面。片段延长时需要重新复核。扫描结束后可为“需处理”片段导出打码副本，原视频不变，CSV 含识别原文，请妥善保管。</small></section></main>
+<dialog id="redact" aria-labelledby="redTitle">
+  <div class="spread"><h2 id="redTitle">打码预览</h2><button id="redClose">返回复核</button></div>
+  <div class="redBody">
+    <div class="redPlayer">
+      <canvas id="redCanvas" aria-label="带实心遮挡的静音预览"></canvas>
+      <div class="row"><button id="redPlay">播放</button><input id="redSeek" type="range" min="0" step="0.01" value="0" aria-label="预览时间"><output id="redTime"></output></div>
+      <p>预览静音。拖动进度条检查片段前后，点击清单可定位。</p>
+    </div>
+    <div class="redOptions">
+      <b id="redCount"></b><div id="redList"></div>
+      <label class="spread">前后各多遮<select id="redPad"></select></label>
+      <label><input type="checkbox" checked id="redAudio"> 保留第一条音轨</label>
+      <p id="redInfo"></p>
+    </div>
+  </div>
+  <p id="redWarning"></p>
+  <div class="spread wrap"><span id="redState" role="status"></span><button id="redSave" class="primary">导出打码 MP4</button></div>
+  <progress id="redProgress" hidden max="100" aria-label="打码导出进度"></progress>
+  <small>仅在本机临时复制并编码。原视频不变，下载后请复查成片。导出不会保存复核记录。</small>
+</dialog>
+<script src="/app.js"></script><script src="/redact.js"></script></html>
